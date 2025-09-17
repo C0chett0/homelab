@@ -1,0 +1,14 @@
+- name: Restart Unbound container
+  community.docker.docker_container:
+    name: unbound
+    state: started
+    restart: true
+  listen: Restart Unbound
+
+- name: Ensure Unbound stack is up-to-date
+  community.docker.docker_compose_v2:
+    project_src: /opt/dns/unbound
+    state: present
+    pull: always
+    remove_orphans: true
+  listen: Recreate Unbound

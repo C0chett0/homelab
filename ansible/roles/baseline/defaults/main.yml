@@ -1,0 +1,29 @@
+---
+# defaults file for roles/baseline
+baseline_admin_user: laurent
+baseline_admin_pubkeys: []   # définir vos clés dans group_vars, ex: ["ssh-ed25519 AAAA... xyz"]
+baseline_sudo_nopasswd: true
+
+baseline_harden_sshd: true
+baseline_sshd_settings:
+  PasswordAuthentication: "no"
+  PermitRootLogin: "prohibit-password"
+
+baseline_manage_qga: true
+
+# APT & upgrades
+baseline_apt_update_cache: true
+baseline_apt_cache_valid_time: 3600
+baseline_apt_dist_upgrade: true
+baseline_apt_autoremove_purge: true
+
+# Reboot si /var/run/reboot-required existe
+baseline_reboot_if_required: true
+
+# Unattended upgrades (optionnel, off par défaut)
+baseline_unattended_enable: false
+baseline_unattended_auto_reboot: true
+baseline_unattended_auto_reboot_time: "03:30"
+
+# Timezone
+baseline_timezone: Europe/Paris

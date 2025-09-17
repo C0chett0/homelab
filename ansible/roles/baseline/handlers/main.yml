@@ -1,0 +1,28 @@
+# roles/baseline/handlers/main.yml
+---
+- name: Validate sudoers
+  ansible.builtin.command:
+    argv:
+      - visudo
+      - -cf
+      - /etc/sudoers
+  changed_when: false
+  check_mode: true
+
+- name: Restart sshd
+  ansible.builtin.service:
+    name: ssh
+    state: restarted
+  when: baseline_harden_sshd
+
+- name: Reboot now
+  ansible.builtin.reboot:
+    msg: "Reboot after upgrades (baseline)"
+    pre_reboot_delay: 5
+
+- name: Reload ufw
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - reload
+  changed_when: false

@@ -1,0 +1,12 @@
+pve_api_url: "https://192.168.1.117:8006/api2/json"
+pve_api_token: "{{ vault_pve_api_user }}!{{ vault_pve_api_token_id }}:{{ vault_pve_api_token_secret }}"
+pve_verify_ssl: false  # passera à true après ACME
+
+timezone: "Europe/Paris"
+domain_internal: "internal.cochet.cloud"
+
+ssh_pubkey: "{{ vault_ssh_pubkey }}"
+baseline_admin_pubkeys: ["{{ ssh_pubkey }}"]
+
+# Reboot automatique si requis par le système (baseline)
+baseline_reboot_if_required: true

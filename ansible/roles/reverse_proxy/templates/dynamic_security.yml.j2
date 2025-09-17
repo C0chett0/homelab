@@ -1,0 +1,90 @@
+http:
+  middlewares:
+    security-headers:
+      headers:
+        customResponseHeaders:
+          X-Robots-Tag: "none,noarchive,nosnippet,notranslate,noimageindex"
+          Server: ""
+          X-Powered-By: ""
+          X-Forwarded-Proto: "https"
+        sslProxyHeaders:
+          X-Forwarded-Proto: "https"
+        hostsProxyHeaders:
+          - "X-Forwarded-Host"
+          - "X-Forwarded-Server"
+          - "X-Forwarded-For"
+          - "X-Forwarded-Proto"
+          - "X-Forwarded-Ssl"
+        customRequestHeaders:
+          X-Forwarded-Proto: "https"
+        stsSeconds: 63072000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        forceSTSHeader: true
+        frameDeny: true
+        contentTypeNosniff: true
+        browserXssFilter: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        customFrameOptionsValue: "SAMEORIGIN"
+        permissionsPolicy: "geolocation=(), microphone=(), camera=()"
+    rate-limit:
+      rateLimit:
+        average: {{ rate_limit.average }}
+        burst: {{ rate_limit.burst }}
+    # Correlation ID
+    correlation:
+      plugin:
+        correlation-id:
+          headerName: "X-Correlation-ID"
+    https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
+    allow-vpn-lan:
+      ipAllowList:
+        sourceRange:
+          - 192.168.1.0/24
+          - 10.0.0.0/24
+    basic-auth:
+      basicAuth:
+        users:
+          - "{{ vault_traefik_basic_auth_userhash }}"
+
+  routers:
+    traefik-dashboard:
+      rule: "Host(`edge.{{ domain_http }}`) || Host(`traefik.{{ domain_http }}`)"
+      service: api@internal
+      entryPoints: ["websecure"]
+      tls:
+        certResolver: "{{ acme_resolver_name }}"
+      middlewares:
+        - allow-vpn-lan
+        - basic-auth
+
+    traefik-metrics:
+      rule: "Host(`metrics.{{ domain_http }}`)"
+      service: prometheus@internal
+      entryPoints: ["websecure"]
+      tls:
+        certResolver: "{{ acme_resolver_name }}"
+      middlewares:
+        - allow-vpn-lan
+        - basic-auth
+
+  services:
+    whoami:
+      loadBalancer:
+        servers:
+          - url: "http://whoami:80"
+
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      cipherSuites:
+        - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305
+        - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305

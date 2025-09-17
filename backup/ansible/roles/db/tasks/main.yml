@@ -1,0 +1,15 @@
+- name: Créer dossier compose DB-lab
+  file:
+    path: /opt/db-lab
+    state: directory
+    mode: "0755"
+
+- name: Déployer compose DB-lab
+  copy:
+    src: "{{ playbook_dir }}/../../compose/db-lab/docker-compose.yml"
+    dest: /opt/db-lab/docker-compose.yml
+    mode: "0644"
+
+- name: Lancer DB-lab
+  shell: docker compose up -d
+  args: { chdir: "/opt/db-lab" }

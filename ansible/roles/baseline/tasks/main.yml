@@ -1,0 +1,30 @@
+# roles/baseline/tasks/main.yml
+---
+- name: Import APT tasks
+  ansible.builtin.import_tasks: apt.yml
+  tags: [apt]
+
+- name: Import QEMU guest agent tasks
+  ansible.builtin.import_tasks: qga.yml
+  tags: [qga]
+
+- name: Harden SSH settings
+  ansible.builtin.import_tasks: ssh.yml
+  tags: [ssh]
+
+- name: Configure unattended upgrades
+  ansible.builtin.import_tasks: unattended.yml
+  tags: [unattended, apt]
+
+- name: Tune kernel socket buffers for DNS (allow Unbound larger buffers)
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: true
+  loop:
+    - { name: 'net.core.rmem_max', value: '8388608' }
+    - { name: 'net.core.wmem_max', value: '8388608' }
+    - { name: 'net.core.rmem_default', value: '2129920' }
+    - { name: 'net.core.wmem_default', value: '2129920' }
+  tags: [sysctl]

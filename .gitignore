@@ -1,0 +1,69 @@
+.venv/
+__pycache__/
+
+.env.local
+
+# --- OS/EDITEURS ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace
+
+# --- PYTHON (venv & artefacts) ---
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+.pytest_cache/
+
+# --- DIRENV / ENV LOCAUX ---
+.envrc
+.env
+.env.*
+!.env.example
+.token_pve
+
+# --- TERRAFORM ---
+.terraform/
+# On **commit** le lockfile pour la reproductibilité
+!.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.*.log
+*.tfvars
+*.tfvars.json
+terraform.tfplan
+# fichiers d’override locaux
+*_override.tf
+*_override.tf.json
+
+# --- ANSIBLE ---
+*.retry
+# Vault non chiffré (si tu en utilises, chiffrer avec ansible-vault et enlever cette ignore)
+*vault*.yml
+
+# --- LOGS & TEMP ---
+logs/
+*.log
+/tmp/
+*.tmp
+
+# --- CLES & CERTS (ne jamais committer des clés privées) ---
+*.pem
+*.key
+id_ed25519*
+known_hosts
+
+# --- DIVERS ---
+# Si tu stockes des ISO localement, ne pas les committer
+*.iso
+
+# --- ANSIBLE VAULT ---
+*.vault
+vault_pass.txt
+vault_pass.sh
+.ansible/.lock

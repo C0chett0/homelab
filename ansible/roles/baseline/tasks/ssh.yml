@@ -1,0 +1,20 @@
+---
+- name: Harden sshd_config (basics)
+  when: baseline_harden_sshd
+  block:
+    - name: Ensure sshd parameters
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^{{ item.key }}\\s+"
+        line: "{{ item.key }} {{ item.val }}"
+        create: false
+        backrefs: false
+      loop: "{{ baseline_sshd_settings | dict2items(key_name='key', value_name='val') }}"
+      notify: Restart sshd
+
+    - name: Ensure root login prohibited by password (defense-in-depth)
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^PermitRootLogin\s+'
+        line: 'PermitRootLogin {{ baseline_sshd_settings.PermitRootLogin | default("prohibit-password") }}'
+      notify: Restart sshd

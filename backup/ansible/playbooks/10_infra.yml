@@ -1,0 +1,9 @@
+- hosts: edge.home.arpa
+  become: true
+  roles:
+    - reverse_proxy
+
+- hosts: dns.home.arpa
+  become: true
+  roles:
+    - pihole

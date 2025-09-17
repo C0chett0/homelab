@@ -1,0 +1,88 @@
+---
+- name: Ensure admin user exists (préreq Ansible SSH solide) for {{ baseline_admin_user }}
+  become: true
+  block:
+    - name: Create admin user
+      ansible.builtin.user:
+        name: "{{ baseline_admin_user }}"
+        shell: /bin/bash
+        groups: sudo
+        append: true
+    - name: Ensure .ssh directory exists
+      ansible.builtin.file:
+        path: "/home/{{ baseline_admin_user }}/.ssh"
+        state: directory
+        owner: "{{ baseline_admin_user }}"
+        group: "{{ baseline_admin_user }}"
+        mode: "0700"
+      when: baseline_admin_pubkeys | length > 0
+    - name: Install authorized_keys
+      ansible.builtin.copy:
+        dest: "/home/{{ baseline_admin_user }}/.ssh/authorized_keys"
+        content: "{{ (baseline_admin_pubkeys | join('\n')) ~ '\n' }}"
+        owner: "{{ baseline_admin_user }}"
+        group: "{{ baseline_admin_user }}"
+        mode: "0600"
+      when: baseline_admin_pubkeys | length > 0
+    - name: Configure sudoers drop-in
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/99-{{ baseline_admin_user }}"
+        content: "{{ baseline_admin_user }} ALL=(ALL){{ '' if not baseline_sudo_nopasswd else ' NOPASSWD' }}:ALL\n"
+        mode: "0440"
+      notify: Validate sudoers
+
+- name: Update APT cache
+  ansible.builtin.apt:
+    update_cache: "{{ baseline_apt_update_cache }}"
+    cache_valid_time: "{{ baseline_apt_cache_valid_time }}"
+
+- name: Dist-upgrade
+  ansible.builtin.apt:
+    upgrade: "{{ 'dist' if baseline_apt_dist_upgrade else 'no' }}"
+  when: baseline_apt_dist_upgrade
+
+- name: Install base packages
+  apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - jq
+      - vim
+      - htop
+      - git
+      - ufw
+      - unattended-upgrades
+    state: present
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Enable UFW and allow SSH
+  ufw:
+    state: enabled
+    policy: deny
+  notify: Reload ufw
+
+- name: Allow SSH on UFW
+  ufw:
+    rule: allow
+    name: OpenSSH
+
+- name: Autoremove --purge
+  ansible.builtin.apt:
+    autoremove: "{{ baseline_apt_autoremove_purge }}"
+    purge: "{{ baseline_apt_autoremove_purge }}"
+  when: baseline_apt_autoremove_purge
+
+- name: Reboot if required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: baseline_reboot_required
+  when: baseline_reboot_if_required
+
+- name: Trigger reboot handler
+  ansible.builtin.meta: flush_handlers
+  when: baseline_reboot_if_required and baseline_reboot_required.stat.exists
+  notify: Reboot now

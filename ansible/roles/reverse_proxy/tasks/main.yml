@@ -1,0 +1,79 @@
+- name: Create Traefik directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ traefik_dir }}"
+    - "{{ traefik_dir }}/dynamic"
+    - "{{ traefik_dir }}/log"
+
+- name: Create acme.json with correct perms
+  ansible.builtin.copy:
+    dest: "{{ traefik_dir }}/acme.json"
+    content: "{}"
+    owner: root
+    group: root
+    mode: "0600"
+    force: false
+
+- name: Allow HTTP
+  community.general.ufw:
+    rule: allow
+    to_port: "{{ http_port | default(80) }}"
+    proto: tcp
+
+- name: Allow HTTPS
+  community.general.ufw:
+    rule: allow
+    to_port: "{{ https_port | default(443) }}"
+    proto: tcp
+
+- name: Allow Dashboard
+  community.general.ufw:
+    rule: allow
+    to_port: "{{ dashboard_port | default(8080) }}"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Allow Metrics
+  community.general.ufw:
+    rule: allow
+    to_port: "{{ metrics_port | default(8082) }}"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Render static config (traefik.yml)
+  ansible.builtin.template:
+    src: traefik.yml.j2
+    dest: "{{ traefik_dir }}/traefik.yml"
+    mode: "0644"
+  notify: Recreate Traefik
+
+- name: Render dynamic security middlewares
+  ansible.builtin.template:
+    src: dynamic_security.yml.j2
+    dest: "{{ traefik_dir }}/dynamic/security.yml"
+    mode: "0644"
+
+- name: Render dynamic vhosts
+  ansible.builtin.template:
+    src: vhosts.yml.j2
+    dest: "{{ traefik_dir }}/dynamic/vhosts.yml"
+    mode: "0644"
+
+- name: Render docker-compose
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ traefik_dir }}/docker-compose.yml"
+    mode: "0644"
+  notify: Recreate Traefik
+
+- name: Ensure Traefik stack is up-to-date
+  community.docker.docker_compose_v2:
+    project_src: "{{ traefik_dir }}"
+    state: present
+    pull: always
+    remove_orphans: true

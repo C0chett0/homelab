@@ -1,0 +1,4 @@
+- hosts: db.home.arpa
+  become: true
+  roles:
+    - db

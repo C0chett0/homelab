@@ -1,0 +1,4 @@
+- hosts: mon.home.arpa
+  become: true
+  roles:
+    - monitoring

@@ -1,0 +1,22 @@
+- name: Install Docker using official script (Debian/Ubuntu)
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if ! command -v docker >/dev/null 2>&1; then
+      curl -fsSL https://get.docker.com | sh
+      usermod -aG docker {{ ansible_user }}
+    fi
+  args:
+    creates: /usr/bin/docker
+    executable: /bin/bash
+
+- name: Ensure docker service is enabled and started
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Install docker-compose plugin
+  ansible.builtin.apt:
+    name: docker-compose-plugin
+    state: present
+  when: ansible_os_family == "Debian"

@@ -1,0 +1,95 @@
+- name: Create compose directory
+  ansible.builtin.file:
+    path: /opt/dns/unbound
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+
+- name: Deploy unbound.conf
+  ansible.builtin.template:
+    src: unbound.conf.j2
+    dest: /opt/dns/unbound/unbound.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Unbound
+
+- name: Deploy docker-compose for Unbound
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: /opt/dns/unbound/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recreate Unbound
+
+- name: Ensure Unbound state directory exists for trust anchors
+  ansible.builtin.file:
+    path: /opt/dns/unbound/var-lib-unbound
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Detect unbound user uid/gid inside container image
+  ansible.builtin.command: >
+    docker run --rm mvance/unbound:latest sh -lc "id -u _unbound; id -g _unbound"
+  changed_when: false
+  register: unbound_ids
+
+- name: Parse unbound uid/gid
+  ansible.builtin.set_fact:
+    unbound_uid: "{{ (unbound_ids.stdout_lines | default([])) | first | default('100') }}"
+    unbound_gid: "{{ (unbound_ids.stdout_lines | default([])) | last | default('100') }}"
+
+- name: Ensure /opt/dns/unbound/var-lib-unbound is writable by container user
+  ansible.builtin.command: >
+    chown -R {{ unbound_uid }}:{{ unbound_gid }} /opt/dns/unbound/var-lib-unbound
+  changed_when: false
+
+- name: Pre-generate DNSSEC trust anchor on host (try common paths)
+  ansible.builtin.command: >
+    docker run --rm \
+    -v /opt/dns/unbound/var-lib-unbound:/var/lib/unbound \
+    mvance/unbound:latest \
+    sh -lc '
+      mkdir -p /var/lib/unbound && \
+      /opt/unbound/sbin/unbound-anchor -a /var/lib/unbound/root.key
+    '
+  args:
+    creates: /opt/dns/unbound/var-lib-unbound/root.key
+  notify: Restart Unbound
+
+- name: Pre-generate unbound-control certificates on host
+  ansible.builtin.command: >
+    docker run --rm \
+    -v /opt/dns/unbound/var-lib-unbound:/var/lib/unbound \
+    mvance/unbound:latest \
+    sh -lc '
+      mkdir -p /var/lib/unbound && \
+      [ -f /var/lib/unbound/unbound_server.pem ] || /opt/unbound/sbin/unbound-control-setup -d /var/lib/unbound
+    '
+  args:
+    creates: /opt/dns/unbound/var-lib-unbound/unbound_server.pem
+  notify: Restart Unbound
+
+- name: Ensure /opt/dns/unbound/var-lib-unbound ownership after cert generation
+  ansible.builtin.command: >
+    chown -R {{ unbound_uid }}:{{ unbound_gid }} /opt/dns/unbound/var-lib-unbound
+  changed_when: false
+
+- name: Ensure Unbound stack is up-to-date
+  community.docker.docker_compose_v2:
+    project_src: /opt/dns/unbound
+    state: present
+    pull: always
+    remove_orphans: true
+
+- name: Wait for Unbound to listen on 127.0.0.1:{{ unbound_port }}
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ unbound_port }}"
+    state: started
+    timeout: 60

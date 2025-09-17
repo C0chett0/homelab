@@ -1,0 +1,22 @@
+http:
+  routers:
+    {% for vhost in internal_vhosts %}
+
+    {{ vhost.name }}:
+      rule: {{ vhost.rule }}
+      entryPoints: websecure
+      service: {{ vhost.name }}
+      middlewares:
+        - allow-vpn-lan
+
+    {% endfor %}
+
+  services:
+    {% for vhost in internal_vhosts %}
+
+    {{ vhost.name }}:
+      loadBalancer:
+        servers:
+          - url: {{ vhost.url }}
+
+    {% endfor %}

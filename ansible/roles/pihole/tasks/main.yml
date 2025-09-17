@@ -1,0 +1,108 @@
+- name: Create compose directory
+  ansible.builtin.file:
+    path: /opt/dns/pihole
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ensure systemd-resolved drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Disable systemd-resolved stub listener on port 53
+  ansible.builtin.template:
+    src: disable-stub.conf.j2
+    dest: /etc/systemd/resolved.conf.d/pihole.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart systemd-resolved
+
+- name: Ensure /etc/resolv.conf points to systemd-resolved managed file (not stub)
+  ansible.builtin.file:
+    src: /run/systemd/resolve/resolv.conf
+    dest: /etc/resolv.conf
+    state: link
+    force: true
+
+- name: Apply system resolver changes immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for port 53 to be free on localhost
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 53
+    state: drained
+    timeout: 20
+
+- name: Disable potential conflicting DNS services on host
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop:
+    - dnsmasq
+    - bind9
+    - named
+  failed_when: false
+  changed_when: false
+
+- name: Deploy docker-compose for Pi-hole
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: /opt/dns/pihole/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recreate Pi-hole
+
+- name: Allow Pi-hole admin (HTTP) from LAN
+  community.general.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp
+    from_ip: "192.168.1.0/24"
+  notify: Reload ufw
+
+- name: Allow DNS (TCP) from LAN
+  community.general.ufw:
+    rule: allow
+    port: "53"
+    proto: tcp
+    from_ip: "192.168.1.0/24"
+  notify: Reload ufw
+
+- name: Allow DNS (UDP) from LAN
+  community.general.ufw:
+    rule: allow
+    port: "53"
+    proto: udp
+    from_ip: "192.168.1.0/24"
+  notify: Reload ufw
+
+- name: Ensure Pi-hole stack is up-to-date
+  community.docker.docker_compose_v2:
+    project_src: /opt/dns/pihole
+    state: present
+    pull: always
+    remove_orphans: true
+
+- name: Ensure Pi-hole web password is applied (covers persisted volumes)
+  ansible.builtin.command: >
+    docker exec pihole bash -lc "pihole -a -p '{{ pihole_webpassword }}' '{{ pihole_webpassword }}'"
+  changed_when: false
+  failed_when: false
+
+- name: Deploy local DNS records (custom.list)
+  ansible.builtin.template:
+    src: custom.list.j2
+    dest: /opt/dns/pihole/etc-pihole/custom.list
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload pihole-FTL

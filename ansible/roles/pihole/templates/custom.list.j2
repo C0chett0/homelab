@@ -1,0 +1,4 @@
+{% for rec in local_dns_records | default([]) %}
+{{ rec.ip }} {{ rec.name }}.{{ pihole_domain }}
+{% endfor %}
+

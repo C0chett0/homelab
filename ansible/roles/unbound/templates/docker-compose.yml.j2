@@ -1,0 +1,9 @@
+services:
+  unbound:
+    image: mvance/unbound:latest
+    container_name: unbound
+    network_mode: host
+    volumes:
+      - /opt/dns/unbound/unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro
+      - /opt/dns/unbound/var-lib-unbound:/var/lib/unbound
+    restart: unless-stopped

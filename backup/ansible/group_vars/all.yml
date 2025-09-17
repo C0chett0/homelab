@@ -1,0 +1,6 @@
+acme_email: "toi@example.tld"
+public_domain: "example.tld"
+internal_domain: "home.arpa"
+
+cloudflare_api_token: "CHANGEMOI"
+traefik_dir: "/opt/traefik"

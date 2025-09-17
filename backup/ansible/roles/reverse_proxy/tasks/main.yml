@@ -1,0 +1,30 @@
+- name: Créer dossiers Traefik
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ traefik_dir }}"
+    - "{{ traefik_dir }}/dynamic"
+
+- name: Déployer docker-compose Traefik
+  copy:
+    src: "{{ playbook_dir }}/../../compose/traefik/docker-compose.yml"
+    dest: "{{ traefik_dir }}/docker-compose.yml"
+    mode: "0644"
+
+- name: Déployer dynamic/00-global.yml
+  copy:
+    src: "{{ playbook_dir }}/../../compose/traefik/dynamic/00-global.yml"
+    dest: "{{ traefik_dir }}/dynamic/00-global.yml"
+    mode: "0644"
+
+- name: Créer acme.json (permissions 600)
+  copy:
+    dest: "{{ traefik_dir }}/acme.json"
+    content: ""
+    mode: "0600"
+
+- name: Démarrer Traefik
+  shell: docker compose up -d
+  args: { chdir: "{{ traefik_dir }}" }

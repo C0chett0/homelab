@@ -1,0 +1,14 @@
+- name: Paquets de base
+  apt:
+    name: [curl, vim, htop, ca-certificates, gnupg, unzip, jq]
+    state: present
+    update_cache: true
+
+- name: Timezone Europe/Paris
+  community.general.timezone:
+    name: Europe/Paris
+
+- name: Installer qemu-guest-agent (VMs)
+  apt:
+    name: qemu-guest-agent
+    state: present

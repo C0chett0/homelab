@@ -1,0 +1,14 @@
+services:
+  traefik:
+    image: {{ traefik_image }}
+    container_name: traefik
+    restart: always
+    network_mode: host
+    environment:
+      GANDIV5_API_KEY: "{{ vault_gandi_api_key }}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - {{ traefik_dir }}/traefik.yml:/traefik.yml:ro
+      - {{ traefik_dir }}/dynamic:/dynamic:ro
+      - {{ traefik_dir }}/acme.json:/acme.json
+      - {{ traefik_dir }}/log:/log

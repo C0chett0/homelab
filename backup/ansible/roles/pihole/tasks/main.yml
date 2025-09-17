@@ -1,0 +1,15 @@
+- name: Créer dossier compose Pi-hole
+  file:
+    path: /opt/pihole
+    state: directory
+    mode: "0755"
+
+- name: Déployer compose Pi-hole
+  copy:
+    src: "{{ playbook_dir }}/../../compose/pihole/docker-compose.yml"
+    dest: /opt/pihole/docker-compose.yml
+    mode: "0644"
+
+- name: Lancer Pi-hole
+  shell: docker compose up -d
+  args: { chdir: "/opt/pihole" }

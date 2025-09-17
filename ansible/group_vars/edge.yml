@@ -1,0 +1,40 @@
+traefik_dir: /opt/traefik
+traefik_image: "traefik:v3"
+traefik_access_log: true
+domain_http: "homelab.cochet.cloud"
+
+security_headers:
+  X-Robots-Tag: "none,noarchive,nosnippet,notranslate,noimageindex"
+  Server: ""
+  X-Powered-By: ""
+  X-Forwarded-Proto: "https"
+  sslProxyHeaders:
+    X-Forwarded-Proto: "https"
+  hostsProxyHeaders:
+    - "X-Forwarded-Host"
+    - "X-Forwarded-Server"
+    - "X-Forwarded-For"
+    - "X-Forwarded-Proto"
+    - "X-Forwarded-Ssl"
+  customRequestHeaders:
+    X-Forwarded-Proto: "https"
+  stsSeconds: 63072000
+  stsIncludeSubdomains: true
+  stsPreload: true
+  forceSTSHeader: true
+  frameDeny: true
+  contentTypeNosniff: true
+  browserXssFilter: true
+  referrerPolicy: "strict-origin-when-cross-origin"
+  customFrameOptionsValue: "SAMEORIGIN"
+  permissionsPolicy: "geolocation=(), microphone=(), camera=()"
+
+rate_limit:
+  average: 100
+  burst: 50
+
+internal_vhosts: 
+  - { name: "proxmox", rule: "Host(`proxmox.{{ domain_http }}`)", url: "https://pve.internal.cochet.cloud:8006" }
+  - { name: "pihole", rule: "Host(`pihole.{{ domain_http }}`)", url: "http://dns.internal.cochet.cloud:80" }
+
+#external_vhosts:

@@ -1,0 +1,32 @@
+# Variables spécifiques au groupe [dns]
+pihole_timezone: "{{ timezone }}"
+pihole_domain: "{{ domain_internal }}"
+pihole_ip: "192.168.1.22"
+pihole_upstream_dns: "127.0.0.1#5335"
+pihole_dnssec: true
+pihole_webpassword: "{{ vault_pihole_webpassword }}"
+pihole_blocklists:
+  - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+
+unbound_listen: "127.0.0.1"
+unbound_port: 5335
+unbound_access_control:
+  - 127.0.0.0/8 allow
+  - 10.0.0.0/8 allow
+  - 172.16.0.0/12 allow
+  - 192.168.0.0/16 allow
+# unbound-control
+unbound_control_enable: true
+unbound_control_interface: "127.0.0.1"
+unbound_control_port: 8953
+unbound_control_dir: "/var/lib/unbound"
+# Enregistrements DNS locaux (A/AAAA/CNAME)
+local_dns_records:
+  - { name: "pve",       ip: "192.168.1.117" }
+  - { name: "truenas",   ip: "192.168.1.10" }
+  - { name: "edge",      ip: "192.168.1.21" }
+  - { name: "traefik",   ip: "192.168.1.21" }
+  - { name: "dns",       ip: "192.168.1.22" }
+  - { name: "db",        ip: "192.168.1.23" }
+  - { name: "mon",       ip: "192.168.1.24" }
+  - { name: "apps",      ip: "192.168.1.25" }

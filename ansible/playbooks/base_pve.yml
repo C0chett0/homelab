@@ -1,0 +1,22 @@
+- name: Base PVE – vérification API et options globales minimales
+  hosts: localhost
+  gather_facts: false
+  vars:
+    pve_api_url: "https://192.168.1.117:8006/api2/json"
+    pve_verify_ssl: false
+    pve_api_token: "{{ lookup('env', 'PROXMOX_TOKEN') }}"
+    headers:
+      Authorization: "PVEAPIToken {{ pve_api_token }}"
+  tasks:
+    - name: Vérifier la version de l’API
+      ansible.builtin.uri:
+        url: "{{ pve_api_url }}/version"
+        method: GET
+        return_content: true
+        validate_certs: "{{ pve_verify_ssl }}"
+        headers: "{{ headers }}"
+      register: api_version
+
+    - name: Afficher la version
+      ansible.builtin.debug:
+        msg: "PVE API version: {{ api_version.json.data.version }}"

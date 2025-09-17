@@ -1,0 +1,13 @@
+http:
+  middlewares:
+    sec-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        contentTypeNosniff: true
+        referrerPolicy: no-referrer
+    rate-basic:
+      rateLimit: { average: 50, burst: 100 }
+    rate-strict:
+      rateLimit: { average: 10, burst: 20 }

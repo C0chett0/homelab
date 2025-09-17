@@ -1,0 +1,21 @@
+- name: Créer dossier compose monitoring
+  file:
+    path: /opt/monitoring
+    state: directory
+    mode: "0755"
+
+- name: Déployer compose monitoring
+  copy:
+    src: "{{ playbook_dir }}/../../compose/monitoring/docker-compose.yml"
+    dest: /opt/monitoring/docker-compose.yml
+    mode: "0644"
+
+- name: Déployer prometheus.yml
+  copy:
+    src: "{{ playbook_dir }}/../../compose/monitoring/prometheus.yml"
+    dest: /opt/monitoring/prometheus.yml
+    mode: "0644"
+
+- name: Lancer monitoring
+  shell: docker compose up -d
+  args: { chdir: "/opt/monitoring" }

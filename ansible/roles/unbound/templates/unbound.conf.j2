@@ -1,0 +1,52 @@
+server:
+  directory: "/opt/unbound/etc/unbound"
+  chroot: ""
+  pidfile: "/var/run/unbound.pid"
+  use-syslog: no
+  verbosity: 1
+
+  # Écoute uniquement en local, Pi-hole sera l'unique client
+  interface: {{ unbound_listen }}
+  port: {{ unbound_port }}
+
+  # Performances raisonnables pour une petite VM
+  num-threads: 2
+  so-rcvbuf: 4m
+  so-sndbuf: 4m
+
+  # Sécurité / validation DNSSEC (chemin standard persistant monté par docker-compose)
+  auto-trust-anchor-file: "/var/lib/unbound/root.key"
+  harden-glue: yes
+  harden-dnssec-stripped: yes
+  harden-below-nxdomain: yes
+  harden-referral-path: yes
+  qname-minimisation: yes
+
+  # Cache
+  cache-min-ttl: 3600
+  cache-max-ttl: 86400
+
+  # ACL locales
+  access-control: 127.0.0.0/8 allow
+  access-control: 10.0.0.0/8 allow
+  access-control: 172.16.0.0/12 allow
+  access-control: 192.168.0.0/16 allow
+
+  # Logs: laisser vers stdout/stderr en conteneur
+
+  local-zone: "{{ pihole_domain }}." static
+
+# Forwarding désactivé: on résout récursivement via les root servers
+# Optionnel: overrides locaux via "local-data"
+{% for rec in local_dns_records | default([]) %}
+local-data: "{{ rec.name }}.{{ pihole_domain }}. IN A {{ rec.ip }}"
+{% endfor %}
+
+remote-control:
+  control-enable: {{ (unbound_control_enable | default(true)) | ternary('yes', 'no') }}
+  control-interface: {{ unbound_control_interface | default('127.0.0.1') }}
+  control-port: {{ unbound_control_port | default(8953) }}
+  server-key-file: "{{ (unbound_control_dir | default('/var/lib/unbound')) }}/unbound_server.key"
+  server-cert-file: "{{ (unbound_control_dir | default('/var/lib/unbound')) }}/unbound_server.pem"
+  control-key-file: "{{ (unbound_control_dir | default('/var/lib/unbound')) }}/unbound_control.key"
+  control-cert-file: "{{ (unbound_control_dir | default('/var/lib/unbound')) }}/unbound_control.pem"

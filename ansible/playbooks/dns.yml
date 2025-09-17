@@ -1,0 +1,18 @@
+- name: Configure Pi-hole + Unbound (DNS interne)
+  hosts: dns
+  become: true
+  vars:
+    compose_dir: /opt/dns
+  vars_files:
+    - ../group_vars/all/vault.yml
+    - ../group_vars/dns.yml
+  pre_tasks:
+    - name: Vérifier que la machine a un Python utilisable
+      raw: test -e /usr/bin/python3 || (apt-get update && apt-get install -y python3)
+      changed_when: false
+  roles:
+    - role: baseline
+    - role: docker
+    - role: unbound
+    - role: pihole
+  serial: 1
