@@ -12,6 +12,7 @@
     - role: baseline # noqa name[play]
     - role: docker # noqa name[play]
     - role: reverse_proxy # noqa name[play]
+    - role: node_exporter
   post_tasks:
     - name: Rappel des domaines publics (wildcards)
       debug:

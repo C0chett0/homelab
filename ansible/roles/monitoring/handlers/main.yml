@@ -1,0 +1,27 @@
+# Handlers
+- name: Restart monitoring stack
+  become: true
+  community.docker.docker_compose_v2:
+    project_src: "{{ mon_base_dir }}"
+    state: restarted
+
+- name: Restart only grafana
+  become: true
+  community.docker.docker_compose_v2:
+    project_src: "{{ mon_base_dir }}"
+    state: restarted
+    services: ["grafana"]
+
+# Prometheus
+- name: Prometheus Reload via HTTP
+  listen: prometheus_reload
+  ansible.builtin.command: docker exec prometheus wget -qO- --post-data='' http://127.0.0.1:9090/-/reload
+  register: monitoring_prometheus_reload_http
+  changed_when: false
+  failed_when: false
+
+- name: Prometheus Reload via HUP
+  listen: prometheus_reload
+  ansible.builtin.command: docker exec prometheus kill -HUP 1
+  changed_when: false
+  when: monitoring_prometheus_reload_http.rc != 0

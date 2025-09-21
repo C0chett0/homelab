@@ -1,0 +1,129 @@
+- name: Ensure XFS tools are present
+  ansible.builtin.package:
+    name: xfsprogs
+    state: present
+
+- name: Create filesystem on DB device (if not already formatted)
+  ansible.builtin.filesystem:
+    fstype: "xfs"
+    dev: "/dev/sdb"
+    force: false
+
+- name: Create mount point
+  ansible.builtin.file:
+    path: "{{ data_root }}"
+    state: directory
+    mode: '0755'
+
+- name: Mount the database disk
+  ansible.builtin.mount:
+    path: "{{ data_root }}"
+    src: "/dev/sdb"
+    fstype: "xfs"
+    opts: defaults,noatime,discard
+    state: mounted
+
+- name: Ensure fstrim is installed
+  ansible.builtin.package:
+    name: util-linux
+    state: present
+
+- name: Enable and schedule weekly fstrim
+  ansible.builtin.systemd:
+    name: fstrim.timer
+    enabled: true
+    state: started
+
+- name: Ensure compose directories exist for DB stacks
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - "{{ docker_root }}/postgres"
+    - "{{ docker_root }}/mysql"
+    - "{{ docker_root }}/mariadb"
+    - "{{ docker_root }}/mongo"
+    - "{{ docker_root }}/redis"
+    - "{{ docker_root }}/webclients"
+
+- name: Ensure data directories exist for DB stacks
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - "{{ data_root }}/postgres/15"
+    - "{{ data_root }}/postgres/16"
+    - "{{ data_root }}/mysql/8"
+    - "{{ data_root }}/mysql/9"
+    - "{{ data_root }}/mariadb"
+    - "{{ data_root }}/mongo"
+    - "{{ data_root }}/redis"
+
+- name: Ensure backup directories exist for DB stacks
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - "{{ backup_root }}/postgres/15"
+    - "{{ backup_root }}/postgres/16"
+    - "{{ backup_root }}/mysql/8"
+    - "{{ backup_root }}/mysql/9"
+    - "{{ backup_root }}/mariadb"
+    - "{{ backup_root }}/mongo"
+    - "{{ backup_root }}/redis"
+
+- name: Gather package facts (ensure ansible_facts.packages is available)
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: UFW - Autoriser ports SGBD
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: tcp
+  loop:
+    - { port: "{{ postgres.base_port }}" }
+    - { port: "{{ postgres.base_port + 1 }}" }
+    - { port: "{{ mysql.port }}" }
+    - { port: "{{ mysql.port + 1 }}" }
+    - { port: "{{ mariadb.port }}" }
+    - { port: "{{ mongo.port }}" }
+    - { port: "{{ redis.port }}" }
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts.packages is defined and 'ufw' in ansible_facts.packages
+
+- name: UFW - Autoriser ports Exporters DB
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: tcp
+  loop:
+    - { port: "{{ exporters.postgres }}" }
+    - { port: "{{ exporters.postgres + 1 }}" }
+    - { port: "{{ exporters.mysql8 }}" }
+    - { port: "{{ exporters.mysql9 }}" }
+    - { port: "{{ exporters.mariadb }}" }
+    - { port: "{{ exporters.redis }}" }
+    - { port: "{{ exporters.mongo }}" }
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts.packages is defined and 'ufw' in ansible_facts.packages
+
+- name: UFW - Autoriser ports Web UIs
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "{{ webui.pgadmin.port }}"
+    - "{{ webui.phpmyadmin.port }}"
+    - "{{ webui.adminer.port }}"
+    - "{{ webui.mongo_express.port }}"
+    - "{{ webui.redis_commander.port }}"
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts.packages is defined and 'ufw' in ansible_facts.packages

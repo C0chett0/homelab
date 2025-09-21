@@ -1,0 +1,30 @@
+---
+- name: Mysqld Exporter 8
+  community.docker.docker_container:
+    name: mysqld_exporter_8
+    image: prom/mysqld-exporter:latest
+    env:
+      MYSQLD_EXPORTER_PASSWORD: "{{ (mysql_exporter.user is defined and mysql_exporter.password is defined) | ternary(mysql_exporter.password, vault_mysql_8_root_password) }}"
+    command:
+      - "--mysqld.username={{ (mysql_exporter.user is defined and mysql_exporter.password is defined) | ternary(mysql_exporter.user, 'root') }}"
+      - "--mysqld.address=db.internal.cochet.cloud:{{ mysql.port }}"
+    etc_hosts:
+      db.internal.cochet.cloud: host-gateway
+    restart_policy: always
+    published_ports:
+      - "{{ exporters.mysql8 }}:9104"
+
+- name: Mysqld Exporter 9
+  community.docker.docker_container:
+    name: mysqld_exporter_9
+    image: prom/mysqld-exporter:latest
+    env:
+      MYSQLD_EXPORTER_PASSWORD: "{{ (mysql_exporter.user is defined and mysql_exporter.password is defined) | ternary(mysql_exporter.password, vault_mysql_9_root_password) }}"
+    command:
+      - "--mysqld.username={{ (mysql_exporter.user is defined and mysql_exporter.password is defined) | ternary(mysql_exporter.user, 'root') }}"
+      - "--mysqld.address=db.internal.cochet.cloud:{{ mysql.port + 1 }}"
+    etc_hosts:
+      db.internal.cochet.cloud: host-gateway
+    restart_policy: always
+    published_ports:
+      - "{{ exporters.mysql9 }}:9104"

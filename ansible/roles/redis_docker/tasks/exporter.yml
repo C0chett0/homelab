@@ -1,0 +1,11 @@
+---
+- name: Redis Exporter
+  community.docker.docker_container:
+    name: redis_exporter
+    image: oliver006/redis_exporter:latest
+    command: ["--redis.addr", "redis://db.internal.cochet.cloud:{{ redis.port }}"]
+    etc_hosts:
+      db.internal.cochet.cloud: host-gateway
+    restart_policy: always
+    published_ports:
+      - "{{ exporters.redis }}:9121"

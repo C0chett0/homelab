@@ -6,7 +6,7 @@ services:
     environment:
       TZ: "{{ timezone }}"
       FTLCONF_webserver_api_password: "{{ pihole_webpassword }}"
-      FTLCONF_dns_listeningMode: "local"
+      FTLCONF_dns_listeningMode: "all"
       FTLCONF_dns_upstreams: "{{ pihole_upstream_dns }}"
       FTLCONF_dns_dnssec: "{{ 'true' if pihole_dnssec else 'false' }}"
       # Lecture des fichiers custom de /etc/dnsmasq.d sous Pi-hole v6 si monté ci-dessous

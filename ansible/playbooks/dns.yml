@@ -15,4 +15,89 @@
     - role: docker
     - role: unbound
     - role: pihole
+    - role: node_exporter
   serial: 1
+  post_tasks:
+    - name: Déployer pihole_exporter (Docker)
+      community.docker.docker_container:
+        name: pihole_exporter
+        image: ekofr/pihole-exporter:latest
+        pull: true
+        restart_policy: unless-stopped
+        network_mode: host
+        env:
+          PIHOLE_HOSTNAME: "127.0.0.1"
+          PIHOLE_PASSWORD: "{{ pihole_webpassword }}"
+          PORT: "9617"
+
+    - name: UFW - Autoriser Prometheus à joindre pihole_exporter
+      community.general.ufw:
+        rule: allow
+        to_port: "9617"
+        proto: tcp
+        src: "192.168.1.0/24"
+
+    - name: UFW - Autoriser Prometheus (WireGuard) à joindre pihole_exporter
+      community.general.ufw:
+        rule: allow
+        to_port: "9617"
+        proto: tcp
+        src: "192.168.27.0/24"
+
+    - name: Installer Go (pour compiler unbound_exporter)
+      ansible.builtin.apt:
+        name: golang
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Compiler et installer unbound_exporter
+      ansible.builtin.command: >-
+        bash -lc "GOBIN=/usr/local/bin go install github.com/letsencrypt/unbound_exporter@latest"
+      args:
+        creates: /usr/local/bin/unbound_exporter
+
+    - name: Créer service systemd unbound_exporter
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/unbound_exporter.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Unbound exporter for Prometheus
+          After=network.target
+
+          [Service]
+          Type=simple
+          ExecStart=/usr/local/bin/unbound_exporter \
+            -unbound.host={{ unbound_control_interface | default('127.0.0.1') }} \
+            -unbound.ca=/opt/dns/unbound/var-lib-unbound/unbound_server.pem \
+            -unbound.cert=/opt/dns/unbound/var-lib-unbound/unbound_control.pem \
+            -unbound.key=/opt/dns/unbound/var-lib-unbound/unbound_control.key
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Recharger systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Démarrer et activer unbound_exporter
+      ansible.builtin.systemd:
+        name: unbound_exporter
+        state: started
+        enabled: true
+
+    - name: UFW - Autoriser Prometheus à joindre unbound_exporter
+      community.general.ufw:
+        rule: allow
+        to_port: "9167"
+        proto: tcp
+        src: "192.168.1.0/24"
+
+    - name: UFW - Autoriser Prometheus (WireGuard) à joindre unbound_exporter
+      community.general.ufw:
+        rule: allow
+        to_port: "9167"
+        proto: tcp
+        src: "192.168.27.0/24"

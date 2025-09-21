@@ -1,0 +1,55 @@
+data_root: "/databases"
+docker_root: "/databases/compose"
+backup_root: "/databases/backup"
+
+postgres:
+  versions: [15,16]
+  base_port: 5432   # 15->5432, 16->5433
+  user: "postgres"
+
+
+mysql:
+  port: 3306
+
+mariadb:
+  port: 3360
+
+redis:
+  port: 6379
+
+mongo:
+  port: 27017
+
+# Exporters host ports
+exporters:
+  node: 9100
+  postgres: 9187
+  mysql8: 9104
+  mysql9: 9105
+  mariadb: 9114
+  redis: 9121
+  mongo: 9216
+
+# Comptes dédiés (optionnels) pour mysqld_exporter / mariadb_exporter
+# Définissez ces variables (dans vaults idéalement) pour éviter d'utiliser root
+# mysql_exporter:
+#   user: "exporter"
+#   password: "{{ vault_mysql_exporter_password }}"
+# mariadb_exporter:
+#   user: "exporter"
+#   password: "{{ vault_mariadb_exporter_password }}"
+
+webui:
+  pgadmin:
+    host: "pgadmin.{{ traefik.domain }}"
+    default_email: "{{ vault_pgadmin_default_email }}"
+    port: 8080
+  phpmyadmin:
+    absolute_uri: "https://phpmyadmin.{{ domain_internal }}/"
+    port: 8081
+  adminer:
+    port: 8082
+  mongo_express:
+    port: 8083
+  redis_commander:
+    port: 8084

@@ -1,2 +1,6 @@
+---
+- import_playbook: pve.yml  # noqa name[play]
 - import_playbook: dns.yml  # noqa name[play]
 - import_playbook: edge.yml  # noqa name[play]
+- import_playbook: monitoring.yml  # noqa name[play]
+- import_playbook: db.yml  # noqa name[play]

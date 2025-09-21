@@ -31,7 +31,7 @@ variable "pm_datastore_iso" {
 variable "pm_datastore_vm" {
   description = "Datastore pour disques VM (ex: local-lvm)"
   type        = string
-  default     = "local-lvm"
+  default     = "nvme-thin"
 }
 
 variable "image_mode" {
@@ -44,4 +44,28 @@ variable "started" {
   description = "Démarrer la VM"
   type        = bool
   default     = false
+}
+
+variable "db_hostname" {
+  description = "Hostname pour la VM base de données"
+  type        = string
+  default     = "db"
+}
+
+variable "mon_hostname" {
+  description = "Hostname pour la VM monitoring"
+  type        = string
+  default     = "mon"
+}
+
+variable "edge_hostname" {
+  description = "Hostname pour la VM edge"
+  type        = string
+  default     = "edge"
+}
+
+variable "dns_hostname" {
+  description = "Hostname pour la VM DNS"
+  type        = string
+  default     = "dns"
 }

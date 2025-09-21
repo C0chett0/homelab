@@ -1,0 +1,15 @@
+---
+- name: MariaDB Exporter
+  community.docker.docker_container:
+    name: mariadb_exporter
+    image: prom/mysqld-exporter:latest
+    env:
+      MYSQLD_EXPORTER_PASSWORD: "{{ (mariadb_exporter.user is defined and mariadb_exporter.password is defined) | ternary(mariadb_exporter.password, vault_mariadb_root_password) }}"
+    command:
+      - "--mysqld.username={{ (mariadb_exporter.user is defined and mariadb_exporter.password is defined) | ternary(mariadb_exporter.user, 'root') }}"
+      - "--mysqld.address=db.internal.cochet.cloud:{{ mariadb.port }}"
+    etc_hosts:
+      db.internal.cochet.cloud: host-gateway
+    restart_policy: always
+    published_ports:
+      - "{{ exporters.mariadb }}:9104"

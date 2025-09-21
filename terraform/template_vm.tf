@@ -9,6 +9,8 @@ resource "proxmox_virtual_environment_vm" "tpl_ubuntu_2404" {
 
   scsi_hardware = "virtio-scsi-single"
 
+  on_boot = true
+
   # Réseau (bridge par défaut)
   network_device {
     bridge = "vmbr0"

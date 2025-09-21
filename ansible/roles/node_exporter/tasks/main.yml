@@ -1,0 +1,36 @@
+---
+- name: Installer node_exporter (Debian)
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+
+- name: UFW - Autoriser 9100 depuis mon_ip
+  community.general.ufw:
+    rule: allow
+    port: 9100
+    proto: tcp
+    src: "192.168.1.0/24"
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts.packages is defined and 'ufw' in ansible_facts.packages
+
+
+- name: UFW - Autoriser 9100 depuis WireGuard
+  community.general.ufw:
+    rule: allow
+    port: 9100
+    proto: tcp
+    src: "192.168.27.0/24"
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts.packages is defined and 'ufw' in ansible_facts.packages
+
+
+- name: Démarrer et activer node_exporter
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    state: started
+    enabled: true

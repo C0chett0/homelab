@@ -1,0 +1,19 @@
+{% raw %}
+groups:
+- name: basics
+  rules:
+  - alert: InstanceDown
+    expr: up == 0
+    for: 2m
+    labels: { severity: critical }
+    annotations:
+      summary: "{{ $labels.job }}/{{ $labels.instance }} ne répond plus"
+
+  - alert: DiskSpaceLow
+    expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}
+          / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) < 0.10
+    for: 10m
+    labels: { severity: warning }
+    annotations:
+      summary: "Moins de 10% d'espace disque sur {{ $labels.instance }}"
+{% endraw %}

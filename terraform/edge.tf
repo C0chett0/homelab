@@ -17,6 +17,10 @@ resource "proxmox_virtual_environment_vm" "edge_internal_cochet_cloud" {
 
   # Exemple: tag pour filtre dans l’UI PVE
   tags = ["env-lab", "os-ubuntu24", "network"]
+
+  initialization {
+    user_data_file_id = proxmox_virtual_environment_file.edge_ci.id
+  }
 }
 
 # S'assure que le scan known_hosts se fait après la création de cette VM

@@ -36,5 +36,14 @@ rate_limit:
 internal_vhosts: 
   - { name: "proxmox", rule: "Host(`proxmox.{{ domain_http }}`)", url: "https://pve.internal.cochet.cloud:8006" }
   - { name: "pihole", rule: "Host(`pihole.{{ domain_http }}`)", url: "http://dns.internal.cochet.cloud:80" }
+  - { name: "monitoring", rule: "Host(`monitoring.{{ domain_http }}`)", url: "http://mon.internal.cochet.cloud:3000" }
+  - { name: "prometheus", rule: "Host(`prometheus.{{ domain_http }}`)", url: "http://mon.internal.cochet.cloud:9090" }
+  - { name: "alertmanager", rule: "Host(`alertmanager.{{ domain_http }}`)", url: "http://mon.internal.cochet.cloud:9093" }
+  - { name: "blackbox", rule: "Host(`blackbox.{{ domain_http }}`)", url: "http://mon.internal.cochet.cloud:9115" }
+  - { name: "pgadmin", rule: "Host(`pgadmin.{{ domain_http }}`)", url: "http://db.internal.cochet.cloud:8080" }
+  - { name: "phpmyadmin", rule: "Host(`phpmyadmin.{{ domain_http }}`)", url: "http://db.internal.cochet.cloud:8081" }
+  - { name: "adminer", rule: "Host(`adminer.{{ domain_http }}`)", url: "http://db.internal.cochet.cloud:8082" }
+  - { name: "mongo", rule: "Host(`mongo.{{ domain_http }}`)", url: "http://db.internal.cochet.cloud:8083" }
+  - { name: "redis", rule: "Host(`redis.{{ domain_http }}`)", url: "http://db.internal.cochet.cloud:8084" }
 
 #external_vhosts:

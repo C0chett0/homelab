@@ -1,0 +1,12 @@
+---
+- name: MongoDB Exporter
+  community.docker.docker_container:
+    name: mongodb_exporter
+    image: percona/mongodb_exporter:0.47.1
+    env:
+      MONGODB_URI: "mongodb://root:{{ vault_mongo_root_password }}@db.internal.cochet.cloud:{{ mongo.port }}/?authSource=admin"
+    etc_hosts:
+      db.internal.cochet.cloud: host-gateway
+    restart_policy: always
+    published_ports:
+      - "{{ exporters.mongo }}:9216"

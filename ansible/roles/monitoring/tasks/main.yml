@@ -1,0 +1,228 @@
+---
+- name: Créer arborescence
+  become: true
+  ansible.builtin.file:
+    path: "{{ mon_base_dir }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - prometheus
+    - alertmanager
+    - grafana
+    - blackbox
+
+- name: Préparer stockage Prometheus (répertoire et permissions)
+  become: true
+  ansible.builtin.file:
+    path: "{{ prom_data_mount }}"
+    state: directory
+    owner: "65534"
+    group: "65534"
+    mode: "0755"
+
+- name: Allow Prometheus
+  community.general.ufw:
+    rule: allow
+    to_port: "9090"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Allow Prometheus (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "9090"
+    proto: tcp
+    src: "192.168.27.0/24"
+
+- name: Allow Alertmanager
+  community.general.ufw:
+    rule: allow
+    to_port: "9093"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Allow Alertmanager (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "9093"
+    proto: tcp
+    src: "192.168.27.0/24"
+
+- name: Allow Blackbox
+  community.general.ufw:
+    rule: allow
+    to_port: "9115"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Allow Blackbox (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "9115"
+    proto: tcp
+    src: "192.168.27.0/24"
+
+- name: Allow Grafana
+  community.general.ufw:
+    rule: allow
+    to_port: "3000"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Allow Grafana (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "3000"
+    proto: tcp
+    src: "192.168.27.0/24"
+
+- name: Allow Node Exporter
+  community.general.ufw:
+    rule: allow
+    to_port: "9100"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Allow Node Exporter (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "9100"
+    proto: tcp
+    src: "192.168.27.0/24"
+
+- name: Allow Prometheus Exporter
+  community.general.ufw:
+    rule: allow
+    to_port: "9104"
+    proto: tcp
+    src: "192.168.1.0/24"
+
+- name: Allow Prometheus Exporter (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "9104"
+    proto: tcp
+    src: "192.168.27.0/24"
+
+- name: Dossiers provisioning Grafana
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ grafana_provisioning_dir }}/datasources"
+    - "{{ grafana_provisioning_dir }}/dashboards"
+    - "{{ grafana_dashboards_dir }}"
+
+# Prometheus - arborescence spécifique
+- name: Prometheus - créer sous-répertoires (rules.d / targets.d)
+  become: true
+  ansible.builtin.file:
+    path: "{{ mon_base_dir }}/prometheus/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - rules.d
+    - targets.d
+
+- name: Provisioning Grafana - datasources.yml
+  become: true
+  ansible.builtin.template:
+    src: grafana-datasources.yml.j2
+    dest: "{{ grafana_provisioning_dir }}/datasources/datasources.yml"
+    mode: "0644"
+  notify: Restart only grafana
+
+- name: Provisioning Grafana - dashboards.yml
+  become: true
+  ansible.builtin.template:
+    src: grafana-dashboards.yml.j2
+    dest: "{{ grafana_provisioning_dir }}/dashboards/dashboards.yml"
+    mode: "0644"
+  notify: Restart only grafana
+
+- name: Déployer configs
+  become: true
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - { src: "prometheus.yml.j2", dest: "{{ mon_base_dir }}/prometheus/prometheus.yml" }
+    - { src: "alerts.yml.j2", dest: "{{ mon_base_dir }}/prometheus/alerts.yml" }
+    - { src: "alertmanager.yml.j2", dest: "{{ mon_base_dir }}/alertmanager/alertmanager.yml" }
+    - { src: "blackbox.yml.j2", dest: "{{ mon_base_dir }}/blackbox/config.yml" }
+  notify:
+    - Restart monitoring stack
+    - prometheus_reload
+
+# Prometheus - validation de configuration
+- name: Prometheus - valider config avec promtool
+  ansible.builtin.command: docker exec prometheus promtool check config /etc/prometheus/prometheus.yml
+  register: monitoring_promtool_result
+  changed_when: false
+  failed_when: monitoring_promtool_result.rc != 0
+
+# Récupère la dernière révision pour chaque dashboard
+- name: Monitoring - Grafana.com - liste des révisions (pour prendre la dernière)
+  ansible.builtin.uri:
+    url: "https://grafana.com/api/dashboards/{{ item.id }}/revisions"
+    method: GET
+    return_content: true
+    status_code: 200
+  register: monitoring_grafana_revs
+  loop: "{{ grafana_dashboards }}"
+  loop_control: { label: "{{ item.id }}" }
+
+- name: Monitoring - Construit la liste (id, rev, slug)
+  ansible.builtin.set_fact:
+    monitoring_grafana_dashboards_resolved: >-
+      {{ monitoring_grafana_dashboards_resolved | default([]) + [
+        {'id': item.item.id,
+         'slug': item.item.slug,
+         'rev': ((item.json['items'] | map(attribute='revision') | list) | max)}
+      ] }}
+  loop: "{{ monitoring_grafana_revs.results }}"
+  loop_control: { label: "{{ item.item.id }}" }
+
+# Télécharge les JSON de dashboards
+- name: Télécharge dashboards JSON
+  become: true
+  ansible.builtin.get_url:
+    url: "https://grafana.com/api/dashboards/{{ item.id }}/revisions/{{ item.rev }}/download"
+    dest: "{{ grafana_dashboards_dir }}/{{ item.slug }}"
+    mode: "0644"
+  loop: "{{ monitoring_grafana_dashboards_resolved }}"
+  loop_control: { label: "{{ item.id }}@{{ item.rev }}" }
+  notify: Restart only grafana
+
+- name: Copy starter dashboards
+  become: true
+  ansible.builtin.copy:
+    src: "dashboards/{{ item }}.json"
+    dest: "{{ grafana_dashboards_dir }}/{{ item }}.json"
+    mode: "0644"
+  loop:
+    - node_exporter_starter
+    - postgres_starter
+    - mysql_mariadb_starter
+    - redis_starter
+    - mongodb_starter
+
+- name: Déployer docker-compose
+  become: true
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ mon_base_dir }}/docker-compose.yml"
+    mode: "0644"
+  notify: Restart monitoring stack
+
+- name: Démarrer stack (compose v2)
+  become: true
+  community.docker.docker_compose_v2:
+    project_src: "{{ mon_base_dir }}"
+    state: present
+
+- name: Handlers
+  ansible.builtin.meta: flush_handlers

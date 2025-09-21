@@ -1,0 +1,60 @@
+services:
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: always
+    extra_hosts:
+      - "db.internal.cochet.cloud:host-gateway"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "{{ webui.pgadmin.default_email }}"
+      PGADMIN_DEFAULT_PASSWORD: "{{ vault_pgadmin_password }}"
+    ports:
+      - "{{ webui.pgadmin.port }}:80"
+
+  phpmyadmin:
+    build:
+      context: ./phpmyadmin
+    restart: always
+    extra_hosts:
+      - "db.internal.cochet.cloud:host-gateway"
+    environment:
+      TZ: "{{ timezone }}"
+      PMA_ARBITRARY: 1
+      PMA_ABSOLUTE_URI: "{{ webui.phpmyadmin.absolute_uri }}"
+      UPLOAD_LIMIT: 128M
+    ports:
+      - "{{ webui.phpmyadmin.port }}:80"
+
+  adminer:
+    image: adminer:latest
+    restart: always
+    extra_hosts:
+      - "db.internal.cochet.cloud:host-gateway"
+    ports:
+      - "{{ webui.adminer.port }}:8080"
+
+  mongo_express:
+    image: mongo-express:latest
+    restart: always
+    extra_hosts:
+      - "db.internal.cochet.cloud:host-gateway"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: root
+      ME_CONFIG_MONGODB_ADMINPASSWORD: "{{ vault_mongo_root_password }}"
+      ME_CONFIG_MONGODB_SERVER: "db.internal.cochet.cloud"
+      ME_CONFIG_BASICAUTH_USERNAME: "{{ vault_mongo_user }}"
+      ME_CONFIG_BASICAUTH_PASSWORD: "{{ vault_mongo_password }}"
+    ports:
+      - "{{ webui.mongo_express.port }}:8081"
+
+  redis_commander:
+    image: rediscommander/redis-commander:latest
+    restart: always
+    extra_hosts:
+      - "db.internal.cochet.cloud:host-gateway"
+    environment:
+      HTTP_USER: "{{ vault_redis_user }}"
+      HTTP_PASSWORD: "{{ vault_redis_password }}"
+      REDIS_HOSTS: "local:db.internal.cochet.cloud:{{ redis.port }}"
+    ports:
+      - "{{ webui.redis_commander.port }}:8081"
+

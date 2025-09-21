@@ -1,0 +1,16 @@
+#cloud-config
+hostname: mon
+disable_root: true
+ssh_pwauth: false
+users:
+  - name: laurent
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCYDvjWgnygIoUlEXud5aqisqLTpi4WWLsQ0kxxdMiK3EitzKrWoARuUgujZc8dYjnGdHOWIqCv08Yu2qLK7uKBOgwmBpuCnHL2Ed7vZI0uOKU1Dv4BFdS/l52RxOHFlaZg24YlBckWnAzLtuVR97f3nGklDXk0ayCIU6AKibPrxhX1nSYxwZKp7qMCGMpjCRnozYUdqbHV1yFa+8TQUDui0pXUZH/Eh6Weti3jt6FTpd9X28fghRV3oL39kMFkYch3PaZHsuAYtIhJYbgyhkucPf4OEMB+rMeyPI6aYgSZpVg5ygdnp7wsRoujbHYQbwGu4Di6EMJvApbXDhgdcWNnFPE2tYR+vtX1tPW/S1GXgqaKJLq28DnzHkj3n8qcFVGnE2fwEhWnaN2NVABKtBeY/YKTQEBu+t4kEHoBFhxZe/xKaE8ZhoNbfMsGRhUQH5ZTK5WycUH3OV1AWZRrQSKd1vJ+vFZbQgIJgZJb04FwFNnR3NHBSziTsFuxbhYoKr0= laurent@LAPTOP-JKPUFSAT
+packages:
+  - qemu-guest-agent
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+

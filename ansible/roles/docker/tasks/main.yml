@@ -20,3 +20,16 @@
     name: docker-compose-plugin
     state: present
   when: ansible_os_family == "Debian"
+
+- name: Configurer daemon.json (logs rotatifs, live-restore)
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": { "max-size": "10m", "max-file": "3" },
+        "live-restore": true
+      }
+  notify: Restart docker

@@ -1,0 +1,85 @@
+# Disque data Prometheus (Terraform: scsi1 -> /dev/sdb)
+prom_data_device: "/dev/sdb"
+prom_data_mount: "/var/lib/prometheus"
+prom_data_fstype: "xfs"
+prom_mount_opts: "noatime,nodiratime"
+
+# Docker
+docker_channel: "stable"
+docker_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - lsb-release
+  - apt-transport-https
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# Monitoring stack
+mon_base_dir: "/opt/monitoring"
+prometheus_retention: "15d"
+prometheus_scrape_interval: "15s"
+grafana_admin_user: "admin"
+grafana_admin_password: "{{ vault_grafana_admin_password }}"
+# Provisioning Grafana
+grafana_provisioning_dir: "{{ mon_base_dir }}/grafana/provisioning"
+grafana_dashboards_dir:   "{{ mon_base_dir }}/grafana/dashboards"
+
+# Dashboards à pré-installer (IDs Grafana.com)
+grafana_dashboards:
+  - { id: 1860,  slug: "node-exporter-full.json" }  # "Node Exporter Full"
+  - { id: 17346, slug: "traefik-2.json" }           # "Traefik 2"
+  - { id: 10176, slug: "pihole-exporter.json" }     # "Pi-hole Exporter"
+  - { id: 10347, slug: "proxmox-via-prometheus.json" } # "Proxmox via Prometheus"
+  - { id: 9604, slug: "unbound-exporter.json" } # "Unbound Exporter"
+
+
+# Cibles de scrape (exemples, aligne avec ton IP plan)
+targets_node:
+  - "pve.internal.cochet.cloud:9100"
+  - "edge.internal.cochet.cloud:9100"
+  - "dns.internal.cochet.cloud:9100"
+  # - "db.internal.cochet.cloud:9100"
+  - "mon.internal.cochet.cloud:9100"
+  - "db.internal.cochet.cloud:9100"
+
+targets_traefik:
+  - "metrics.homelab.cochet.cloud"  # /metrics interne
+
+targets_blackbox: []
+#   - "https://paperless.cochet.cloud"
+#   - "https://immich.cochet.cloud"
+
+targets_pihole:
+  - "dns.internal.cochet.cloud:9617"
+targets_unbound:
+  - "dns.internal.cochet.cloud:9167"
+targets_pve:
+  - "pve.internal.cochet.cloud:9221"
+targets_smartctl:
+  - "pve.internal.cochet.cloud:9633"
+targets_postgres: [
+  "db.internal.cochet.cloud:9187",
+  "db.internal.cochet.cloud:9188",
+]      # ex: ["db.internal.cochet.cloud:9187"]
+targets_mysql: [
+  "db.internal.cochet.cloud:9104",
+  "db.internal.cochet.cloud:9105",
+]         # ex: ["db.internal.cochet.cloud:9104"]
+targets_mariadb: [
+  "db.internal.cochet.cloud:9114",
+]         # ex: ["db.internal.cochet.cloud:9114"]
+targets_redis: [
+  "db.internal.cochet.cloud:9121",
+]         # ex: ["db.internal.cochet.cloud:9121"]
+targets_mongo: [
+  "db.internal.cochet.cloud:9216",
+]         # ex: ["db.internal.cochet.cloud:9216"]
+
+# Alertmanager sortant (exemple SMTP; adapte ou remplace par webhook)
+ntfy_server: "https://ntfy.sh"
+ntfy_topic:  "{{ vault_ntfy_topic }}"  # choisis un topic long & peu devinable
+ntfy_send_resolved: false

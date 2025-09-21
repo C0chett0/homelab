@@ -1,0 +1,28 @@
+---
+- name: Ensure phpMyAdmin build directory exists
+  ansible.builtin.file:
+    path: "{{ docker_root }}/webclients/phpmyadmin"
+    state: directory
+    mode: "0755"
+
+- name: Render phpMyAdmin Dockerfile with mysql client
+  ansible.builtin.template:
+    src: phpmyadmin/Dockerfile.j2
+    dest: "{{ docker_root }}/webclients/phpmyadmin/Dockerfile"
+    mode: "0644"
+  register: database_webclients_phpmyadmin_dockerfile
+
+- name: Decide if phpMyAdmin image rebuild is needed
+  ansible.builtin.set_fact:
+    database_webclients_phpmyadmin_need_build: "{{ database_webclients_phpmyadmin_dockerfile.changed | default(false) }}"
+
+- name: Deploy web clients compose
+  ansible.builtin.template:
+    src: docker-compose.webclients.yml.j2
+    dest: "{{ docker_root }}/webclients/docker-compose.yml"
+    mode: "0644"
+
+- name: Up web clients
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_root }}/webclients"
+    build: "{{ 'always' if database_webclients_phpmyadmin_need_build else 'policy' }}"

@@ -1,0 +1,55 @@
+---
+- name: Configurer PVE
+  hosts: pve
+  become: true
+  vars_files:
+    - ../group_vars/all/vault.yml
+    - ../group_vars/all.yml
+  roles:
+    - role: node_exporter # noqa name[play]
+    - role: docker # noqa name[play]
+  post_tasks:
+    - name: Déployer smartctl_exporter (Docker)
+      community.docker.docker_container:
+        name: smartctl_exporter
+        image: prometheuscommunity/smartctl-exporter:latest
+        pull: true
+        restart_policy: unless-stopped
+        network_mode: host
+        privileged: true
+        volumes:
+          - /dev:/dev
+          - /run/udev:/run/udev:ro
+
+    - name: Déployer prometheus-pve-exporter (Docker)
+      community.docker.docker_container:
+        name: pve_exporter
+        image: ghcr.io/prometheus-pve/prometheus-pve-exporter:latest
+        pull: true
+        restart_policy: unless-stopped
+        network_mode: host
+        env:
+          PVE_VERIFY_SSL: "{{ pve_verify_ssl | ternary('true','false') }}"
+        volumes:
+          - /opt/pve-exporter:/etc/prometheus:ro
+
+    - name: Créer répertoire config pve-exporter
+      ansible.builtin.file:
+        path: /opt/pve-exporter
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Déployer configuration pve-exporter
+      ansible.builtin.copy:
+        dest: /opt/pve-exporter/pve.yml
+        mode: "0644"
+        content: |
+          default:
+            verify_ssl: {{ pve_verify_ssl | default(false) | lower }}
+          pve:
+            url: {{ pve_api_url | to_json }}
+            token: {{ pve_api_token | to_json }}
+
+    

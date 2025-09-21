@@ -1,0 +1,14 @@
+---
+- name: Configurer monitoring
+  hosts: monitoring
+  become: true
+  vars_files:
+    - ../group_vars/monitoring.yml
+    - ../group_vars/all/vault.yml
+  pre_tasks:
+    - name: Ping
+      ping:
+  roles:
+    - role: storage_prometheus
+    - role: docker
+    - role: monitoring

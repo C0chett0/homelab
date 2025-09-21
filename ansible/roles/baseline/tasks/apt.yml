@@ -53,6 +53,14 @@
       - git
       - ufw
       - unattended-upgrades
+      - wget
+      - lsb-release
+      - unzip
+      - util-linux
+      - tar
+      - acl
+      - net-tools
+      - xfsprogs
     state: present
 
 - name: Set timezone

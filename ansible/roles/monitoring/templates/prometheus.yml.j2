@@ -1,0 +1,87 @@
+global:
+  scrape_interval: {{ prometheus_scrape_interval }}
+  evaluation_interval: {{ prometheus_scrape_interval }}
+
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["alertmanager:9093"] }]
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: {{ targets_node | to_json }}
+
+  - job_name: traefik
+    metrics_path: /metrics
+    static_configs:
+      - targets: {{ targets_traefik | to_json }}
+
+  - job_name: blackbox_http
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    static_configs:
+      - targets: {{ targets_blackbox | to_json }}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+{% if targets_pihole|length > 0 %}
+  - job_name: pihole
+    static_configs:
+      - targets: {{ targets_pihole | to_json }}
+{% endif %}
+
+{% if targets_unbound|length > 0 %}
+  - job_name: unbound
+    static_configs:
+      - targets: {{ targets_unbound | to_json }}
+{% endif %}
+
+{% if targets_postgres|length > 0 %}
+  - job_name: postgres
+    static_configs:
+      - targets: {{ targets_postgres | to_json }}
+{% endif %}
+
+{% if targets_mysql|length > 0 %}
+  - job_name: mysql
+    static_configs:
+      - targets: {{ targets_mysql | to_json }}
+{% endif %}
+
+{% if targets_mariadb|length > 0 %}
+  - job_name: mariadb
+    static_configs:
+      - targets: {{ targets_mariadb | to_json }}
+{% endif %}
+
+{% if targets_pve|length > 0 %}
+  - job_name: pve
+    static_configs:
+      - targets: {{ targets_pve | to_json }}
+{% endif %}
+
+{% if targets_redis|length > 0 %}
+  - job_name: redis
+    static_configs:
+      - targets: {{ targets_redis | to_json }}
+{% endif %}
+
+{% if targets_smartctl|length > 0 %}
+  - job_name: smartctl
+    static_configs:
+      - targets: {{ targets_smartctl | to_json }}
+{% endif %}
+
+{% if targets_mongo|length > 0 %}
+  - job_name: mongo
+    static_configs:
+      - targets: {{ targets_mongo | to_json }}
+{% endif %}

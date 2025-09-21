@@ -4,7 +4,8 @@ provider "proxmox" {
   insecure  = var.pm_insecure_tls
 
   ssh {
-    agent    = true
+    agent    = false
     username = "root"
+    private_key = file("~/.ssh/id_rsa")
   }
 }

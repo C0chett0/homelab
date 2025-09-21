@@ -1,0 +1,40 @@
+---
+- name: Ensure data dir
+  ansible.builtin.file:
+    path: "{{ data_root }}/mysql"
+    state: directory
+    mode: "0755"
+
+- name: Deploy docker-compose for MySQL
+  ansible.builtin.template:
+    src: docker-compose.mysql.yml.j2
+    dest: "{{ docker_root }}/mysql/docker-compose.yml"
+    mode: "0644"
+
+- name: Start MySQL stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_root }}/mysql"
+
+- name: Ensure exporter user exists on MySQL 8 and 9
+  when: mysql_exporter is defined and mysql_exporter.user is defined and mysql_exporter.password is defined
+  vars:
+    mysql_instances:
+      - { port: "{{ mysql.port }}", root_password: "{{ vault_mysql_8_root_password }}" }
+      - { port: "{{ mysql.port + 1 }}", root_password: "{{ vault_mysql_9_root_password }}" }
+  loop: "{{ mysql_instances }}"
+  loop_control:
+    loop_var: mysql_instance
+  community.mysql.mysql_user:
+    name: "{{ mysql_exporter.user }}"
+    password: "{{ mysql_exporter.password }}"
+    host: "%"
+    priv: "*.*:PROCESS,REPLICATION CLIENT,SELECT"
+    append_privs: true
+    login_host: db.internal.cochet.cloud
+    login_port: "{{ mysql_instance.port }}"
+    login_user: root
+    login_password: "{{ mysql_instance.root_password }}"
+    state: present
+
+- name: Include MySQL exporters tasks
+  ansible.builtin.import_tasks: exporters.yml

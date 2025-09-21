@@ -1,0 +1,19 @@
+---
+- name: Configurer la base de données
+  hosts: db
+  become: true
+  vars_files:
+    - ../group_vars/db.yml
+    - ../group_vars/all/vault.yml
+    - ../group_vars/all.yml
+  roles:
+    - role: baseline
+    - role: storage_database
+    - role: node_exporter
+    - role: docker
+    - role: postgres_docker
+    - role: mysql_docker
+    - role: mariadb_docker
+    - role: redis_docker
+    - role: mongodb_docker
+    - role: database_webclients

@@ -1,0 +1,38 @@
+---
+- name: Deploy docker-compose for Postgres (multi-version)
+  ansible.builtin.template:
+    src: docker-compose.postgres.yml.j2
+    dest: "{{ docker_root }}/postgres/docker-compose.yml"
+    mode: "0644"
+
+- name: Start Postgres stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_root }}/postgres"
+
+- name: Start postgres_exporter for pg15
+  community.docker.docker_container:
+    name: postgres_exporter_15
+    image: quay.io/prometheuscommunity/postgres-exporter:latest
+    env:
+      DATA_SOURCE_URI: "db.internal.cochet.cloud:{{ postgres.base_port }}/postgres?sslmode=disable"
+      DATA_SOURCE_USER: "{{ vault_postgres_15_user }}"
+      DATA_SOURCE_PASS: "{{ vault_postgres_15_password }}"
+    etc_hosts:
+      db.internal.cochet.cloud: host-gateway
+    restart_policy: always
+    published_ports:
+      - "{{ exporters.postgres }}:9187"
+
+- name: Start postgres_exporter for pg16
+  community.docker.docker_container:
+    name: postgres_exporter_16
+    image: quay.io/prometheuscommunity/postgres-exporter:latest
+    env:
+      DATA_SOURCE_URI: "db.internal.cochet.cloud:{{ postgres.base_port + 1 }}/postgres?sslmode=disable"
+      DATA_SOURCE_USER: "{{ vault_postgres_16_user }}"
+      DATA_SOURCE_PASS: "{{ vault_postgres_16_password }}"
+    etc_hosts:
+      db.internal.cochet.cloud: host-gateway
+    restart_policy: always
+    published_ports:
+      - "{{ exporters.postgres + 1 }}:9187"

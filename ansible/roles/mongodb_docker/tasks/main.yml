@@ -1,0 +1,19 @@
+---
+- name: Ensure data dir
+  ansible.builtin.file:
+    path: "{{ data_root }}/mongo"
+    state: directory
+    mode: "0755"
+
+- name: Deploy docker-compose for MongoDB
+  ansible.builtin.template:
+    src: docker-compose.mongo.yml.j2
+    dest: "{{ docker_root }}/mongo/docker-compose.yml"
+    mode: "0644"
+
+- name: Start MongoDB stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_root }}/mongo"
+
+- name: Include MongoDB exporter tasks
+  ansible.builtin.import_tasks: exporter.yml

@@ -1,0 +1,19 @@
+---
+- name: Ensure data dir
+  ansible.builtin.file:
+    path: "{{ data_root }}/redis"
+    state: directory
+    mode: "0755"
+
+- name: Deploy docker-compose for Redis
+  ansible.builtin.template:
+    src: docker-compose.redis.yml.j2
+    dest: "{{ docker_root }}/redis/docker-compose.yml"
+    mode: "0644"
+
+- name: Start Redis stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_root }}/redis"
+
+- name: Include Redis exporter tasks
+  ansible.builtin.import_tasks: exporter.yml

@@ -69,6 +69,14 @@
     from_ip: "192.168.1.0/24"
   notify: Reload ufw
 
+- name: Allow Pi-hole admin (HTTP) from WireGuard
+  community.general.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp
+    from_ip: "192.168.27.0/24"
+  notify: Reload ufw
+
 - name: Allow DNS (TCP) from LAN
   community.general.ufw:
     rule: allow
@@ -77,12 +85,28 @@
     from_ip: "192.168.1.0/24"
   notify: Reload ufw
 
+- name: Allow DNS (TCP) from WireGuard
+  community.general.ufw:
+    rule: allow
+    port: "53"
+    proto: tcp
+    from_ip: "192.168.27.0/24"
+  notify: Reload ufw
+
 - name: Allow DNS (UDP) from LAN
   community.general.ufw:
     rule: allow
     port: "53"
     proto: udp
     from_ip: "192.168.1.0/24"
+  notify: Reload ufw
+
+- name: Allow DNS (UDP) from WireGuard
+  community.general.ufw:
+    rule: allow
+    port: "53"
+    proto: udp
+    from_ip: "192.168.27.0/24"
   notify: Reload ufw
 
 - name: Ensure Pi-hole stack is up-to-date

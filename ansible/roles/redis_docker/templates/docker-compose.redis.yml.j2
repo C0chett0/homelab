@@ -1,0 +1,10 @@
+services:
+  redis:
+    image: redis:8
+    container_name: redis
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "{{ redis.port }}:6379"
+    volumes:
+      - "{{ data_root }}/redis:/data"

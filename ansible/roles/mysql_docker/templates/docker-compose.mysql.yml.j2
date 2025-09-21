@@ -1,0 +1,22 @@
+services:
+  mysql8:
+    image: mysql:8
+    container_name: mysql8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "{{ vault_mysql_8_root_password }}"
+    ports:
+      - "{{ mysql.port }}:3306"
+    volumes:
+      - "{{ data_root }}/mysql/8:/var/lib/mysql"
+
+  mysql9:
+    image: mysql:9
+    container_name: mysql9
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "{{ vault_mysql_9_root_password }}"
+    ports:
+      - "{{ mysql.port + 1 }}:3306"
+    volumes:
+      - "{{ data_root }}/mysql/9:/var/lib/mysql"

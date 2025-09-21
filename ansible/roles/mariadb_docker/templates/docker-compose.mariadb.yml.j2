@@ -1,0 +1,11 @@
+services:
+  mariadb:
+    image: mariadb:12
+    container_name: mariadb
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: "{{ vault_mariadb_root_password }}"
+    ports:
+      - "{{ mariadb.port }}:3306"
+    volumes:
+      - "{{ data_root }}/mariadb:/var/lib/mysql"

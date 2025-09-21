@@ -1,0 +1,59 @@
+---
+- name: Installer outils XFS
+  become: true
+  ansible.builtin.apt:
+    name: xfsprogs
+    state: present
+    update_cache: true
+
+- name: Vérifier si le device existe
+  become: true
+  ansible.builtin.stat:
+    path: "{{ prom_data_device }}"
+  register: storage_prometheus_devstat
+
+- name: Récupérer infos blkid
+  become: true
+  ansible.builtin.command: blkid -o export {{ prom_data_device }}
+  register: storage_prometheus_blkid_out
+  failed_when: false
+  changed_when: false
+  when: storage_prometheus_devstat.stat.exists
+
+- name: Formater en XFS si nécessaire
+  become: true
+  ansible.builtin.filesystem:
+    fstype: "{{ prom_data_fstype }}"
+    dev: "{{ prom_data_device }}"
+  when:
+    - storage_prometheus_devstat.stat.exists
+    - storage_prometheus_blkid_out.rc != 0
+
+- name: Créer le point de montage
+  become: true
+  ansible.builtin.file:
+    path: "{{ prom_data_mount }}"
+    state: directory
+    mode: "0755"
+
+- name: Obtenir UUID
+  become: true
+  ansible.builtin.command: blkid -s UUID -o value {{ prom_data_device }}
+  register: storage_prometheus_dev_uuid
+  changed_when: false
+
+- name: Monter via fstab (UUID)
+  become: true
+  ansible.builtin.mount:
+    path: "{{ prom_data_mount }}"
+    src: "UUID={{ storage_prometheus_dev_uuid.stdout }}"
+    fstype: "{{ prom_data_fstype }}"
+    opts: "{{ prom_mount_opts }}"
+    state: mounted
+
+- name: Activer fstrim hebdo
+  become: true
+  ansible.builtin.systemd:
+    name: fstrim.timer
+    enabled: true
+    state: started

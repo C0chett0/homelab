@@ -7,9 +7,10 @@ data "proxmox_virtual_environment_version" "pve" {}
 locals {
   managed_vm_hostnames = [
     # Ajouter ici les hostnames des VMs gérées par ce module/projet
-    proxmox_virtual_environment_vm.vm_hello.name,
     proxmox_virtual_environment_vm.dns_internal_cochet_cloud.name,
     proxmox_virtual_environment_vm.edge_internal_cochet_cloud.name,
+    proxmox_virtual_environment_vm.mon_internal_cochet_cloud.name,
+    proxmox_virtual_environment_vm.vm_database.name,
   ]
 }
 

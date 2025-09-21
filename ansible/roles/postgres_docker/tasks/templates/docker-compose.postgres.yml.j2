@@ -1,0 +1,25 @@
+services:
+  pg15:
+    image: postgres:15
+    container_name: pg15
+    restart: always
+    environment:
+      POSTGRES_USER: "{{ vault_postgres_15_user }}"
+      POSTGRES_PASSWORD: "{{ vault_postgres_15_password }}"
+    command: ["postgres", "-c", "listen_addresses=0.0.0.0", "-p", "{{ postgres.base_port }}"]
+    ports:
+      - "{{ postgres.base_port }}:{{ postgres.base_port }}"
+    volumes:
+      - "{{ data_root }}/postgres/15:/var/lib/postgresql/data"
+  pg16:
+    image: postgres:16
+    container_name: pg16
+    restart: always
+    environment:
+      POSTGRES_USER: "{{ vault_postgres_16_user }}"
+      POSTGRES_PASSWORD: "{{ vault_postgres_16_password }}"
+    command: ["postgres", "-c", "listen_addresses=0.0.0.0", "-p", "{{ postgres.base_port + 1 }}"]
+    ports:
+      - "{{ postgres.base_port + 1 }}:{{ postgres.base_port + 1 }}"
+    volumes:
+      - "{{ data_root }}/postgres/16:/var/lib/postgresql/data"

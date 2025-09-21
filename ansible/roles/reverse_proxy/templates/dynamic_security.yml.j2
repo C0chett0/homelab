@@ -44,6 +44,7 @@ http:
       ipAllowList:
         sourceRange:
           - 192.168.1.0/24
+          - 192.168.27.0/24
           - 10.0.0.0/24
     basic-auth:
       basicAuth:
@@ -69,7 +70,6 @@ http:
         certResolver: "{{ acme_resolver_name }}"
       middlewares:
         - allow-vpn-lan
-        - basic-auth
 
   services:
     whoami:

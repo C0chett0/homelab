@@ -38,12 +38,26 @@
     proto: tcp
     src: "192.168.1.0/24"
 
+- name: Allow Dashboard (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "{{ dashboard_port | default(8080) }}"
+    proto: tcp
+    src: "192.168.27.0/24"
+
 - name: Allow Metrics
   community.general.ufw:
     rule: allow
     to_port: "{{ metrics_port | default(8082) }}"
     proto: tcp
     src: "192.168.1.0/24"
+
+- name: Allow Metrics (WireGuard)
+  community.general.ufw:
+    rule: allow
+    to_port: "{{ metrics_port | default(8082) }}"
+    proto: tcp
+    src: "192.168.27.0/24"
 
 - name: Render static config (traefik.yml)
   ansible.builtin.template:

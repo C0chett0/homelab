@@ -1,0 +1,33 @@
+---
+- name: Ensure data dir
+  ansible.builtin.file:
+    path: "{{ data_root }}/mariadb"
+    state: directory
+    mode: "0755"
+
+- name: Deploy docker-compose for MariaDB
+  ansible.builtin.template:
+    src: docker-compose.mariadb.yml.j2
+    dest: "{{ docker_root }}/mariadb/docker-compose.yml"
+    mode: "0644"
+
+- name: Start MariaDB stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_root }}/mariadb"
+
+- name: Ensure exporter user exists on MariaDB
+  when: mariadb_exporter is defined and mariadb_exporter.user is defined and mariadb_exporter.password is defined
+  community.mysql.mysql_user:
+    name: "{{ mariadb_exporter.user }}"
+    password: "{{ mariadb_exporter.password }}"
+    host: "%"
+    priv: "*.*:PROCESS,REPLICATION CLIENT,SELECT"
+    append_privs: true
+    login_host: db.internal.cochet.cloud
+    login_port: "{{ mariadb.port }}"
+    login_user: root
+    login_password: "{{ vault_mariadb_root_password }}"
+    state: present
+
+- name: Include MariaDB exporter tasks
+  ansible.builtin.import_tasks: exporter.yml
